@@ -1,0 +1,13 @@
+venv/
+__pycache__/
+*.pyc
+
+dataset/
+model.pth
+
+*.jpg
+*.jpeg
+*.png
+
+training_loss.png
+validation_accuracy.png

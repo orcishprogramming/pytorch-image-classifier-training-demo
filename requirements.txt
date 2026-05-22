@@ -1,0 +1,10 @@
+torch
+torchvision
+matplotlib
+pillow
+tqdm
+
+install PyTorch separately with CUDA,
+matplotlib
+pillow
+tqdm
