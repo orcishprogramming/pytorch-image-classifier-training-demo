@@ -1,62 +1,89 @@
-# تصنيف صور القطط والكلاب — Teachable Machine / Keras
+# Cat and Dog Image Classifier
 
-مشروع تعليمي لتصنيف صور كرتونية إلى فئتين: **Cats** و **Dogs**. يحتوي التسليم على 5 صور تدريب لكل فئة، نموذج Keras، سكربت تنبؤ، تقييم، ولقطة للمخرجات.
+This is a simple image classification project. The model can classify cartoon pictures into two classes: Cats and Dogs.
 
-## الملفات المطلوبة
+I used 5 cat pictures and 5 dog pictures for training. I also used two different pictures for testing. These test pictures were not included in the training data.
+
+## Project files
 
 ```text
-dataset/cats/       5 صور قطط كرتونية
-dataset/dogs/       5 صور كلاب كرتونية
-test_images/        صور مستقلة للاختبار
-keras_model.h5      نموذج TensorFlow/Keras
-labels.txt          ترتيب أسماء الفئات
-predict.py          سكربت التنبؤ المطلوب
+dataset/cats/       5 cartoon cat pictures
+dataset/dogs/       5 cartoon dog pictures
+test_images/        pictures used for testing
+keras_model.h5      trained Keras model
+labels.txt          names of the classes
+predict.py          Python prediction script
+train.py            optional local training script
 screenshots/output.png
 ```
 
-## خطوات Teachable Machine
+## Steps in Teachable Machine
 
-1. افتح [Teachable Machine](https://teachablemachine.withgoogle.com/) واختر **Get Started → Image Project → Standard image model**.
-2. غيّر `Class 1` إلى `Cats` و`Class 2` إلى `Dogs`.
-3. اضغط **Upload** لكل فئة وارفع الصور الخمس من مجلدها داخل `dataset`.
-4. اضغط **Train Model** وانتظر انتهاء التدريب. لا تغلق الصفحة أثناء التدريب.
-5. قيّم النموذج من قسم **Preview** بإضافة صور لم تدخل في التدريب من `test_images`، وسجّل النسبة المتوقعة.
-6. اختر **Export Model → TensorFlow → Keras → Download my model**. بعد فك الملف ضع `keras_model.h5` و`labels.txt` بجانب `predict.py`.
+1. Open [Teachable Machine](https://teachablemachine.withgoogle.com/).
+2. Click **Get Started**, then choose **Image Project** and **Standard image model**.
+3. Change the first class name to `Cats` and the second class name to `Dogs`.
+4. Upload the 5 cat pictures to the Cats class.
+5. Upload the 5 dog pictures to the Dogs class.
+6. Click **Train Model** and wait until the training is finished.
+7. Use the Preview section to test the model with pictures that were not used for training.
+8. Click **Export Model**, choose **TensorFlow**, then choose **Keras**.
+9. Click **Download my model**. Extract the downloaded ZIP file and put `keras_model.h5` and `labels.txt` in the project folder.
 
-> النموذج المرفق Keras صالح للتشغيل بنفس واجهة ملفات تصدير Teachable Machine. ملف `train.py` متاح لإعادة بناء النموذج المرفق محليًا من الصور العشر عند الحاجة.
+The model included in this repository is a Keras model and works with the same file names used by the Teachable Machine export. The `train.py` file can also rebuild this model locally from the 10 pictures.
 
-## التثبيت والتشغيل
+## How to install
+
+First, create a virtual environment:
 
 ```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
+```
+
+Install the required libraries:
+
+```powershell
 pip install -r requirements.txt
+```
+
+## How to use the program
+
+Give the image path after the script name:
+
+```powershell
 python predict.py test_images\cat_test.png
 python predict.py test_images\dog_test.png
 ```
 
-## تقييم النموذج
+The program prints the predicted class, confidence, and the score for both classes.
 
-استُخدمت صورتان مستقلتان (قطة وكلب) لم تُستخدما ضمن الصور العشر:
+## Model evaluation
 
-| الصورة | الفئة الصحيحة | التوقع | الثقة |
+I tested the model with one cat picture and one dog picture. They were not part of the training pictures.
+
+| Test picture | Correct class | Model prediction | Confidence |
 |---|---|---|---:|
 | `cat_test.png` | Cats | Cats | 73.49% |
 | `dog_test.png` | Dogs | Dogs | 99.65% |
 
-النتيجة: **2 من 2 صحيحة (100%)** على مجموعة الاختبار المصغرة. هذا اختبار توضيحي صغير جدًا؛ لذلك لا تمثل نسبته أداءً عامًا، ويلزم عدد أكبر وأكثر تنوعًا للحصول على تقييم موثوق.
+The model predicted 2 out of 2 pictures correctly, so the accuracy in this small test was 100%.
 
-![لقطة مخرجات البرنامج](screenshots/output.png)
+However, this does not mean the model will always have 100% accuracy. Two test pictures are not enough for a reliable evaluation. More pictures with different colors, backgrounds, and drawing styles should be used in a real project.
 
-## شرح `predict.py`
+![Program output](screenshots/output.png)
 
-- `load_model(..., compile=False)` يحمّل النموذج للاستدلال فقط، فلا نحتاج إعدادات التدريب.
-- `read_labels` يقرأ `labels.txt` ويحذف الرقم الذي يسبق اسم كل فئة.
-- `ImageOps.fit` يقص الصورة من المنتصف ويحوّلها إلى `224×224` وRGB، وهو شكل دخل النموذج.
-- `[None, ...]` يضيف بُعد الدفعة، فيصبح الشكل `(1, 224, 224, 3)`.
-- `model.predict` يعيد احتمال كل فئة، و`argmax` يختار أعلى احتمال.
-- يطبع البرنامج اسم الفئة، الثقة، وجميع الدرجات لتسهيل التقييم.
+## Code explanation
 
-## ملاحظة عن عدد الصور
+The program starts by loading `keras_model.h5`. I used `compile=False` because the model is only used for prediction and not for more training.
 
-استخدام 5 صور فقط لكل فئة يفي بمتطلب هذا العرض، لكنه قليل جدًا لتطبيق حقيقي. لتحسين النموذج أضف صورًا أكثر، ونوّع الخلفيات والألوان والزوايا، واحتفظ بمجموعة اختبار لا تدخل في التدريب.
+The `read_labels` function reads the class names from `labels.txt`. It also removes the number before each class name.
+
+The input picture is changed to RGB and resized to 224 by 224 pixels. `ImageOps.fit` keeps the picture shape better by cropping it from the center when needed.
+
+The line `[None, ...]` adds one batch dimension. The final input shape becomes `(1, 224, 224, 3)` because the model expects a group of images, even when there is only one image.
+
+`model.predict` gives a score for Cats and Dogs. `np.argmax` finds the class with the highest score. Finally, the program prints the class name and confidence percentage.
+
+## Final note
+
+Using only 5 pictures for each class is enough for this small assignment, but it is not enough for a strong real model. The model can be improved by adding more training and test pictures.

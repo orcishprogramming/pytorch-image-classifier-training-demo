@@ -1,7 +1,7 @@
-"""Build the included Keras model from the ten curated cartoon images.
+"""Build the Keras model from the ten cartoon pictures.
 
-The submitted prediction program does not need this file.  It is included so
-the small demonstration model can be reproduced without uploading data.
+The prediction program does not need this file. It is included so the model
+can be built again locally if needed.
 """
 
 from pathlib import Path

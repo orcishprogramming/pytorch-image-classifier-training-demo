@@ -1,4 +1,4 @@
-"""Predict whether one input picture is a cartoon cat or dog."""
+"""Predict if an input picture is a cartoon cat or dog."""
 
 import argparse
 import os
@@ -17,19 +17,19 @@ IMAGE_SIZE = (224, 224)
 
 
 def read_labels(path: Path) -> list[str]:
-    """Read Teachable Machine labels and remove the numeric prefixes."""
+    """Read the class names and remove the numbers before them."""
     return [line.strip().split(" ", 1)[-1] for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def prepare_image(path: Path) -> np.ndarray:
-    """Make a centered 224x224 RGB image, matching model input requirements."""
+    """Prepare the image in the size and color format used by the model."""
     image = Image.open(path).convert("RGB")
     image = ImageOps.fit(image, IMAGE_SIZE, Image.Resampling.LANCZOS)
     return np.asarray(image, dtype=np.float32)[None, ...]
 
 
 def predict(path: Path) -> tuple[str, float, list[float]]:
-    """Load the exported Keras model and return class, confidence, and scores."""
+    """Load the model and return its prediction results."""
     if not MODEL_PATH.exists() or not LABELS_PATH.exists():
         raise FileNotFoundError("keras_model.h5 or labels.txt is missing")
     model = load_model(MODEL_PATH, compile=False)
