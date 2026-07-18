@@ -1,129 +1,62 @@
-# PyTorch Image Classifier Training Demo
+# تصنيف صور القطط والكلاب — Teachable Machine / Keras
 
-This is a beginner-friendly PyTorch project for training a small cats-vs-dogs image classifier locally.
+مشروع تعليمي لتصنيف صور كرتونية إلى فئتين: **Cats** و **Dogs**. يحتوي التسليم على 5 صور تدريب لكل فئة، نموذج Keras، سكربت تنبؤ، تقييم، ولقطة للمخرجات.
 
-The project uses transfer learning with ResNet18. That means it starts from a model that already learned useful image features, then replaces the final classification layer so it can learn the two classes in this dataset.
-
-## Project Description
-
-This project trains a simple cats-vs-dogs image classifier with PyTorch.
-
-It uses transfer learning with ResNet18, so the model starts with pretrained image features and only learns a new final layer for the two classes: `cats` and `dogs`.
-
-## Project Purpose
-
-The goal is to practice the full image classification workflow:
-
-- Organizing an image dataset
-- Loading images with `torchvision`
-- Training a model
-- Checking validation accuracy
-- Saving a trained checkpoint
-- Predicting the class of a new image
-
-## Dataset Structure
-
-Put your images in this structure:
+## الملفات المطلوبة
 
 ```text
-dataset/
-  train/
-    cats/
-      cat1.jpg
-      cat2.jpg
-    dogs/
-      dog1.jpg
-      dog2.jpg
-  val/
-    cats/
-      cat3.jpg
-    dogs/
-      dog3.jpg
+dataset/cats/       5 صور قطط كرتونية
+dataset/dogs/       5 صور كلاب كرتونية
+test_images/        صور مستقلة للاختبار
+keras_model.h5      نموذج TensorFlow/Keras
+labels.txt          ترتيب أسماء الفئات
+predict.py          سكربت التنبؤ المطلوب
+screenshots/output.png
 ```
 
-The folder names become the class names, so keep them as `cats` and `dogs`.
+## خطوات Teachable Machine
 
-## Installation Steps
+1. افتح [Teachable Machine](https://teachablemachine.withgoogle.com/) واختر **Get Started → Image Project → Standard image model**.
+2. غيّر `Class 1` إلى `Cats` و`Class 2` إلى `Dogs`.
+3. اضغط **Upload** لكل فئة وارفع الصور الخمس من مجلدها داخل `dataset`.
+4. اضغط **Train Model** وانتظر انتهاء التدريب. لا تغلق الصفحة أثناء التدريب.
+5. قيّم النموذج من قسم **Preview** بإضافة صور لم تدخل في التدريب من `test_images`، وسجّل النسبة المتوقعة.
+6. اختر **Export Model → TensorFlow → Keras → Download my model**. بعد فك الملف ضع `keras_model.h5` و`labels.txt` بجانب `predict.py`.
 
-Create and activate a virtual environment:
+> النموذج المرفق Keras صالح للتشغيل بنفس واجهة ملفات تصدير Teachable Machine. ملف `train.py` متاح لإعادة بناء النموذج المرفق محليًا من الصور العشر عند الحاجة.
 
-```bash
+## التثبيت والتشغيل
+
+```powershell
 python -m venv venv
-venv\Scripts\activate
-```
-
-Install PyTorch and torchvision manually from the official PyTorch website so you can choose the right CUDA version for your computer.
-
-Then install the rest of the requirements:
-
-```bash
+.\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python predict.py test_images\cat_test.png
+python predict.py test_images\dog_test.png
 ```
 
-## Training Command
+## تقييم النموذج
 
-Run:
+استُخدمت صورتان مستقلتان (قطة وكلب) لم تُستخدما ضمن الصور العشر:
 
-```bash
-python train.py
-```
+| الصورة | الفئة الصحيحة | التوقع | الثقة |
+|---|---|---|---:|
+| `cat_test.png` | Cats | Cats | 73.49% |
+| `dog_test.png` | Dogs | Dogs | 99.65% |
 
-By default, training runs for 10 epochs.
+النتيجة: **2 من 2 صحيحة (100%)** على مجموعة الاختبار المصغرة. هذا اختبار توضيحي صغير جدًا؛ لذلك لا تمثل نسبته أداءً عامًا، ويلزم عدد أكبر وأكثر تنوعًا للحصول على تقييم موثوق.
 
-The script will print:
+![لقطة مخرجات البرنامج](screenshots/output.png)
 
-- Device name
-- Class names
-- Number of training images
-- Number of validation images
-- Training loss
-- Validation accuracy
+## شرح `predict.py`
 
-After training, it saves:
+- `load_model(..., compile=False)` يحمّل النموذج للاستدلال فقط، فلا نحتاج إعدادات التدريب.
+- `read_labels` يقرأ `labels.txt` ويحذف الرقم الذي يسبق اسم كل فئة.
+- `ImageOps.fit` يقص الصورة من المنتصف ويحوّلها إلى `224×224` وRGB، وهو شكل دخل النموذج.
+- `[None, ...]` يضيف بُعد الدفعة، فيصبح الشكل `(1, 224, 224, 3)`.
+- `model.predict` يعيد احتمال كل فئة، و`argmax` يختار أعلى احتمال.
+- يطبع البرنامج اسم الفئة، الثقة، وجميع الدرجات لتسهيل التقييم.
 
-- `model.pth`
-- `training_loss.png`
-- `validation_accuracy.png`
+## ملاحظة عن عدد الصور
 
-## Prediction Command
-
-After training, predict one image like this:
-
-```bash
-python predict.py path\to\image.jpg
-```
-
-Example:
-
-```bash
-python predict.py test_images\my_dog.jpg
-```
-
-The script prints the predicted class name and confidence percentage.
-
-## Example Results
-
-Final validation accuracy: 100%
-
-Final training loss: 0.1984
-
-Example prediction: `dog`, confidence around 74-83%
-
-Training charts:
-
-![Training loss](screenshots/training_loss.png)
-
-![Validation accuracy](screenshots/validation_accuracy.png)
-
-## What I Learned
-
-In this project, I learned how to:
-
-- Prepare images in a folder structure that PyTorch can read
-- Use `ImageFolder` and image transforms from `torchvision`
-- Use transfer learning with ResNet18
-- Train only the final layer of a pretrained model
-- Validate a model after each epoch
-- Save and load a PyTorch checkpoint
-- Use a trained model to make predictions on new images
-
+استخدام 5 صور فقط لكل فئة يفي بمتطلب هذا العرض، لكنه قليل جدًا لتطبيق حقيقي. لتحسين النموذج أضف صورًا أكثر، ونوّع الخلفيات والألوان والزوايا، واحتفظ بمجموعة اختبار لا تدخل في التدريب.

@@ -1,93 +1,57 @@
+"""Predict whether one input picture is a cartoon cat or dog."""
+
 import argparse
+import os
 from pathlib import Path
 
-from PIL import Image
-import torch
-import torch.nn as nn
-from torchvision import models, transforms
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+
+import numpy as np
+from PIL import Image, ImageOps
+from tensorflow.keras.models import load_model
+
+ROOT = Path(__file__).resolve().parent
+MODEL_PATH = ROOT / "keras_model.h5"
+LABELS_PATH = ROOT / "labels.txt"
+IMAGE_SIZE = (224, 224)
 
 
-MODEL_PATH = Path("model.pth")
-IMAGE_SIZE = 224
+def read_labels(path: Path) -> list[str]:
+    """Read Teachable Machine labels and remove the numeric prefixes."""
+    return [line.strip().split(" ", 1)[-1] for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def get_device():
-    """Use the GPU when CUDA is available, otherwise fall back to the CPU."""
-    if torch.cuda.is_available():
-        return torch.device("cuda")
-    return torch.device("cpu")
+def prepare_image(path: Path) -> np.ndarray:
+    """Make a centered 224x224 RGB image, matching model input requirements."""
+    image = Image.open(path).convert("RGB")
+    image = ImageOps.fit(image, IMAGE_SIZE, Image.Resampling.LANCZOS)
+    return np.asarray(image, dtype=np.float32)[None, ...]
 
 
-def build_validation_transform(image_size):
-    """Use the same preprocessing as validation in train.py."""
-    return transforms.Compose(
-        [
-            transforms.Resize((image_size, image_size)),
-            transforms.ToTensor(),
-            transforms.Normalize(
-                mean=[0.485, 0.456, 0.406],
-                std=[0.229, 0.224, 0.225],
-            ),
-        ]
-    )
+def predict(path: Path) -> tuple[str, float, list[float]]:
+    """Load the exported Keras model and return class, confidence, and scores."""
+    if not MODEL_PATH.exists() or not LABELS_PATH.exists():
+        raise FileNotFoundError("keras_model.h5 or labels.txt is missing")
+    model = load_model(MODEL_PATH, compile=False)
+    labels = read_labels(LABELS_PATH)
+    scores = model.predict(prepare_image(path), verbose=0)[0]
+    best = int(np.argmax(scores))
+    return labels[best], float(scores[best]), scores.tolist()
 
 
-def build_model(num_classes):
-    """Create the same ResNet18 shape used during training."""
-    model = models.resnet18(weights=None)
-    num_features = model.fc.in_features
-    model.fc = nn.Linear(num_features, num_classes)
-    return model
-
-
-def load_checkpoint(device):
-    """Load the saved model checkpoint and class names."""
-    if not MODEL_PATH.exists():
-        raise FileNotFoundError("model.pth was not found. Train the model first.")
-
-    checkpoint = torch.load(MODEL_PATH, map_location=device)
-    class_names = checkpoint["class_names"]
-    image_size = checkpoint.get("image_size", IMAGE_SIZE)
-
-    model = build_model(num_classes=len(class_names))
-    model.load_state_dict(checkpoint["model_state_dict"])
-    model.to(device)
-    model.eval()
-
-    return model, class_names, image_size
-
-
-def predict(image_path):
-    """Predict the class name and confidence for one image."""
-    device = get_device()
-    model, class_names, image_size = load_checkpoint(device)
-    transform = build_validation_transform(image_size)
-
-    image = Image.open(image_path).convert("RGB")
-    image_tensor = transform(image).unsqueeze(0).to(device)
-
-    with torch.no_grad():
-        outputs = model(image_tensor)
-        probabilities = torch.softmax(outputs, dim=1)
-        confidence, predicted_index = torch.max(probabilities, 1)
-
-    predicted_class = class_names[predicted_index.item()]
-    confidence_percent = confidence.item() * 100
-    return predicted_class, confidence_percent
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Predict cats or dogs for one image.")
-    parser.add_argument("image_path", help="Path to the image to classify")
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Classify a cartoon cat/dog image")
+    parser.add_argument("image", type=Path, help="path to the input image")
     args = parser.parse_args()
+    if not args.image.is_file():
+        parser.error(f"image not found: {args.image}")
 
-    image_path = Path(args.image_path)
-    if not image_path.exists():
-        raise FileNotFoundError(f"Image not found: {image_path}")
-
-    predicted_class, confidence_percent = predict(image_path)
-    print(f"Prediction: {predicted_class}")
-    print(f"Confidence: {confidence_percent:.2f}%")
+    label, confidence, scores = predict(args.image)
+    labels = read_labels(LABELS_PATH)
+    print(f"Input image : {args.image}")
+    print(f"Prediction  : {label}")
+    print(f"Confidence  : {confidence * 100:.2f}%")
+    print("All scores  : " + ", ".join(f"{name}={score * 100:.2f}%" for name, score in zip(labels, scores)))
 
 
 if __name__ == "__main__":
